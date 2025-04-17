@@ -1,0 +1,32 @@
+includes:
+    - ./vendor/larastan/larastan/extension.neon
+    - ./vendor/nesbot/carbon/extension.neon
+
+parameters:
+    # Level 10 is the highest level
+    level: 10
+
+    paths:
+        - app
+        - tests
+
+    # Ignore specific patterns
+    excludePaths:
+        - storage/*
+        - bootstrap/cache/*
+
+    # Dynamic return type extensions
+    dynamicReturnTypeExtensions:
+        - Illuminate\Database\Eloquent\Model::query
+        - Illuminate\Database\Eloquent\Builder::query
+
+    # Blade template analysis
+    bladeFiles:
+        - resources/views/*.blade.php
+    checkModelActionsStringValue: true
+    checkModelAttributes: true
+    checkModelRelations: true
+
+    # Error formatting
+    errorFormat: table
+    reportUnmatchedIgnoredErrors: true

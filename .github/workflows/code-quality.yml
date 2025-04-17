@@ -1,0 +1,149 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  quality:
+    name: Quality Checks (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+        include:
+          - php: '8.3'
+            coverage: true
+            mutation: true
+            accessibility: true
+          - php: '8.4'
+            coverage: true
+            mutation: false
+            accessibility: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, intl, exif, iconv, fileinfo, gd, xml, soap, tokenizer
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Configure Environment
+        run: |
+          # Core Utilities (Section 1)
+          echo "PARALLEL_PROCESSES=$(nproc)" >> $GITHUB_ENV
+          echo "PARALLEL_MEMORY_LIMIT=512M" >> $GITHUB_ENV
+          echo "TEST_CONCURRENCY=$(nproc)" >> $GITHUB_ENV
+          echo "QUALITY_CONCURRENCY=$(nproc)" >> $GITHUB_ENV
+          echo "QUALITY_OUTPUT_LINES=50" >> $GITHUB_ENV
+
+          # Create report directories
+          mkdir -p reports/{coverage,static-analysis,metrics,security}
+
+      - name: Install Dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Validation Layer (Section 2)
+        run: |
+          composer validate:syntax
+          composer validate:deps
+
+      - name: Static Analysis Layer (Section 3)
+        run: composer analyze
+
+      - name: Style Enforcement (Section 4)
+        run: composer style:check
+
+      - name: Metrics Collection (Section 5)
+        run: composer metrics
+
+      - name: Architecture Testing (Section 6)
+        run: composer test:arch
+
+      - name: Testing Framework (Section 7)
+        env:
+          XDEBUG_MODE: ${{ matrix.coverage && 'coverage' || 'off' }}
+        run: |
+          # Run primary test suite
+          composer test:unit
+
+          # Run integration tests
+          composer test:integration
+
+          # Run security checks
+          composer test:security
+
+          # Run snapshot tests
+          composer test:snapshots
+
+          # Run mutation testing if enabled
+          if [[ "${{ matrix.mutation }}" == "true" ]]; then
+            XDEBUG_MODE=coverage composer test:mutation
+          fi
+
+      - name: Upload Snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots-php${{ matrix.php }}
+          path: tests/__snapshots__
+          retention-days: 7
+
+      - name: Performance Monitoring Setup (Section 8)
+        if: ${{ matrix.coverage }}
+        run: |
+          composer monitor:start &
+          sleep 5
+          composer monitor:check
+
+      - name: Accessibility Testing
+        if: ${{ matrix.accessibility }}
+        run: |
+          # Install Node.js LTS
+          curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+          sudo apt-get install -y nodejs
+
+          # Install testing tools
+          npm install -g @axe-core/cli lighthouse-ci
+
+          # Start development server
+          php artisan serve &
+          sleep 5
+
+          # Run accessibility tests
+          axe http://localhost:8000 --exit --tags wcag2aa > reports/accessibility/axe-report.json
+          lhci autorun --collect.url=http://localhost:8000 --collect.settings.preset=desktop --collect.settings.onlyCategories=accessibility || true
+
+          # Stop development server
+          pkill -f "php artisan serve" || true
+
+      - name: Generate Quality Report
+        run: composer quality:report
+
+      - name: Upload Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: scripts/quality-reports-php${{ matrix.php }}
+          path: |
+            reports/
+          retention-days: 7
