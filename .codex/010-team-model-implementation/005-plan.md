@@ -4,29 +4,29 @@
  This document breaks down the [PRD](../005-prd-enhance-team-model-guide.md) into actionable tasks.
 
  ## 2. Model & Database
- - [ ] Create `Team` model (app/Models/Team.php)
- - [ ] Update `teams` migration to include:
+ - [x] Create `Team` model (app/Models/Team.php)
+ - [x] Update `teams` migration to include:
    - `parent_id` (nullable, foreign key)
    - `is_active` (boolean, default `true`)
    - `allow_subteams` (boolean, default `true`)
- - [ ] Create `team_invitations` table migration
- - [ ] Create `TeamInvitation` model (app/Models/TeamInvitation.php)
- - [ ] Create `TeamUser` pivot model (app/Models/TeamUser.php)
+ - [x] Create `team_invitations` table migration
+ - [x] Create `TeamInvitation` model (app/Models/TeamInvitation.php)
+ - [x] Create `TeamUser` pivot model (app/Models/TeamUser.php)
 
  ## 3. Factories & Seeders
- - [ ] Create `TeamFactory` (database/factories/TeamFactory.php)
- - [ ] Create `TeamUserFactory` (database/factories/TeamUserFactory.php)
- - [ ] Create `TeamSeeder` (database/seeders/TeamSeeder.php)
- - [ ] Create `TeamUserSeeder` (database/seeders/TeamUserSeeder.php)
+ - [x] Create `TeamFactory` (database/factories/TeamFactory.php)
+ - [x] Create `TeamUserFactory` (database/factories/TeamUserFactory.php)
+ - [x] Create `TeamSeeder` (database/seeders/TeamSeeder.php)
+ - [x] Create `TeamUserSeeder` (database/seeders/TeamUserSeeder.php)
 
  ## 4. Relationships & Business Logic
- - [ ] Implement relationships in `Team`:
+ - [x] Implement relationships in `Team`:
    - `parent()`, `children()`, `ancestors()`, `descendants()`
    - `members()` via `team_users` pivot
- - [ ] Add helper methods:
+ - [x] Add helper methods:
    - `addMember()`, `removeMember()`, `hasMember()`, `hasMemberInHierarchy()`
    - `allowsSubteams()`, `isRootLevel()`, `createSubteam()`
- - [ ] Implement invitation logic in `TeamInvitation`:
+ - [x] Implement invitation logic in `TeamInvitation`:
    - `generateToken()`, `hasExpired()`, `accept()`
 
  ## 5. Authorization & Policies
@@ -61,3 +61,20 @@
  ## 10. Documentation
  - [ ] Update docs/guides with new implementation details
  - [ ] Ensure code examples and diagrams match implementation
+
+## 11. Active Team Persistence
+- [ ] Create migration to add `current_team_id` to `users` table
+- [ ] Update User model: add `teams()` and `currentTeam()` relations, and `current_team_id` to fillable
+- [ ] Add `setCurrentTeam()` method on User model
+- [ ] Enhance `Team::addMember()` to auto-assign `current_team_id` if null
+- [ ] Enhance `Team::removeMember()` to clear `current_team_id` when removed
+- [ ] Add unit tests for active team functionality
+- [ ] Update docs with active team usage examples
+
+## 12. Queueing Mailables & Notifications
+- [ ] Ensure all Mailables implement `ShouldQueue` and queue on `mailables` queue
+- [ ] Ensure all Notifications implement `ShouldQueue` and queue on `notifications` queue
+- [ ] Update dispatch calls to use `queue()` for mail and notifications
+- [ ] Add or update tests to assert that Mailables and Notifications are queued correctly
+- [ ] Update documentation with implementation and usage examples for queues
+- [ ] Schedule queue workers for mailables and notifications (every 5 minutes)

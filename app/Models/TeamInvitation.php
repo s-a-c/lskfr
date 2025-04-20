@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * Represents an invitation sent to a user to join a team.
@@ -18,6 +19,7 @@ use App\Models\User;
  */
 class TeamInvitation extends Model
 {
+    use HasFactory;
     /**
      * The attributes that are mass assignable.
      *

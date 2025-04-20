@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Notifications\TeamInvitationNotification;
@@ -40,7 +41,11 @@ class TeamInvitationController
         $invitation->invited_by = $request->user()->id;
         $invitation->save();
 
-        // Send notification email
+        // Queue the invitation email via Mailable
+        Mail::to($invitation->email)
+            ->queue(new \App\Mail\TeamInvitationMail($invitation));
+
+        // Send notification (queued by ShouldQueue) via Notification system
         Notification::route('mail', $invitation->email)
             ->notify(new TeamInvitationNotification($invitation));
 

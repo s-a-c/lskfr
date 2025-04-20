@@ -6,15 +6,23 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use App\Models\TeamInvitation;
 
 /**
  * Notification for team invitations.
  */
-class TeamInvitationNotification extends Notification
+class TeamInvitationNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * The queue on which this notification will be sent.
+     *
+     * @var string
+     */
+    public string $queue = 'notifications';
 
     /**
      * The team invitation instance.

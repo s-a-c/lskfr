@@ -864,4 +864,24 @@ abstract class BaseModel extends Model
 
         return $relationships;
     }
+
+    /**
+     * Provide a friendly name for comments (alias).
+     *
+     * @return string
+     */
+    public function commentName(): string
+    {
+        return $this->commentableName();
+    }
+
+    /**
+     * Provide a URL for comments (alias).
+     *
+     * @return string
+     */
+    public function commentUrl(): string
+    {
+        return $this->commentableUrl();
+    }
 }

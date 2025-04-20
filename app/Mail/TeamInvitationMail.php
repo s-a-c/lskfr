@@ -7,14 +7,22 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use App\Models\TeamInvitation;
 
 /**
  * Mailable for sending team invitations.
  */
-class TeamInvitationMail extends Mailable
+class TeamInvitationMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    /**
+     * The queue on which this mail will be sent.
+     *
+     * @var string
+     */
+    public string $queue = 'mailables';
 
     /**
      * The team invitation instance.

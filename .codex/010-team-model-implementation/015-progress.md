@@ -15,6 +15,18 @@
  | Validation & Requests               | Pending     |                                            |
  | Testing                             | Pending     |                                            |
 | Frontend Integration                | Pending     | Include Volt SFC with Folio routing + InertiaJS with React |
- | Documentation Update                | Pending     |                                            |
+| Documentation Update                | Pending     |                                            |
+| Active Team Persistence             | Complete    | current_team_id column, User relations & methods, Team maintenance implemented |
+| Queueing Mailables & Notifications  | Pending     |                                            |
 
-**Last updated:** 2025-04-19
+## 2. Next Steps
+
+- [ ] Authorization (Policies)
+- [ ] Controllers & Routes
+- [ ] Validation & Requests
+- [ ] Testing
+- [ ] Frontend Integration
+- [ ] Documentation Update
+- [ ] Queueing Mailables & Notifications
+
+**Last updated:** 2025-04-20

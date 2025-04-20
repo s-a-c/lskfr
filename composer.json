@@ -144,7 +144,10 @@
             "@php artisan package:discover --ansi"
         ],
         "post-update-cmd": [ "@php artisan vendor:publish --tag=laravel-assets --ansi --force" ],
-        "post-root-package-install": [ "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"" ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "@php -r \"file_exists('.env.testing') || copy('.env.example', '.env.testing');\""
+        ],
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
@@ -203,7 +206,7 @@
             "@test:unit", "@test:feature", "@test:integration",
             "@test:mutation", "@test:snapshots", "@test:security"
         ],
-        "test": [ "@php artisan config:clear --ansi", "@php artisan test" ]
+        "test": [ "@php artisan config:clear --ansi", "./vendor/bin/pest" ]
     },
     "extra": {
         "laravel": {

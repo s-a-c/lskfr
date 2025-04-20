@@ -45,6 +45,22 @@ class Kernel extends ConsoleKernel
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::error('Health checks failed to run');
             });
+
+        // Process mailables queue every 5 minutes
+        $schedule->command('queue:work --queue=mailables --once --tries=3')
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->description('Process mailables queue')
+            ->appendOutputTo(storage_path('logs/mailables-queue.log'));
+
+        // Process notifications queue every 5 minutes
+        $schedule->command('queue:work --queue=notifications --once --tries=3')
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->runInBackground()
+            ->description('Process notifications queue')
+            ->appendOutputTo(storage_path('logs/notifications-queue.log'));
     }
 
     /**
