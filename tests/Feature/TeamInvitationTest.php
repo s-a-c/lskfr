@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Feature;
@@ -10,6 +11,7 @@ use App\Models\TeamInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Feature tests for team invitation flows.
@@ -25,7 +27,7 @@ class TeamInvitationTest extends TestCase
         $this->withoutMiddleware(VerifyCsrfToken::class);
     }
 
-    /** @test */
+    #[Test]
     public function non_owner_cannot_send_invitation(): void
     {
         $team = Team::factory()->create();
@@ -37,7 +39,7 @@ class TeamInvitationTest extends TestCase
              ->assertStatus(403);
     }
 
-    /** @test */
+    #[Test]
     public function owner_can_send_invitation(): void
     {
         Notification::fake();
@@ -60,7 +62,7 @@ class TeamInvitationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function invitation_requires_email(): void
     {
         $owner = User::factory()->create(['is_admin' => true]);
@@ -72,12 +74,12 @@ class TeamInvitationTest extends TestCase
              ->assertSessionHasErrors('email');
     }
 
-    /** @test */
+    #[Test]
     public function accept_expired_invitation_forbids(): void
     {
         $inv = TeamInvitation::factory()->create([
-            'expires_at' => now()->subDay(),
-        ]);
+                                                     'expires_at' => now()->subDay(),
+                                                 ]);
         $user = User::factory()->create(['email' => $inv->email]);
 
         $this->actingAs($user)
@@ -85,12 +87,12 @@ class TeamInvitationTest extends TestCase
              ->assertStatus(403);
     }
 
-    /** @test */
+    #[Test]
     public function accept_wrong_user_forbids(): void
     {
         $inv = TeamInvitation::factory()->create([
-            'expires_at' => now()->addDay(),
-        ]);
+                                                     'expires_at' => now()->addDay(),
+                                                 ]);
         $other = User::factory()->create();
 
         $this->actingAs($other)
@@ -98,12 +100,12 @@ class TeamInvitationTest extends TestCase
              ->assertStatus(403);
     }
 
-    /** @test */
+    #[Test]
     public function accept_valid_invitation_adds_member(): void
     {
         $inv = TeamInvitation::factory()->create([
-            'expires_at' => now()->addDay(),
-        ]);
+                                                     'expires_at' => now()->addDay(),
+                                                 ]);
         $user = User::factory()->create(['email' => $inv->email]);
         $team = Team::find($inv->team_id);
 

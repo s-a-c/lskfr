@@ -1,5 +1,5 @@
 <?php
-// @codex-generated: Adds active team reference for users
+
 declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
@@ -14,11 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->foreignId('current_team_id')
-                  ->nullable()
-                  ->constrained('teams')
-                  ->nullOnDelete()
-                  ->after('email');
+            $table->foreignId('current_team_id')->nullable()->constrained('teams')->onDelete('set null');
         });
     }
 

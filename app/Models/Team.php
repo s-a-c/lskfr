@@ -4,24 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Support\Collection;
-use App\Models\User;
-use App\Models\TeamUser;
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Traits\HasBaseModelFeatures;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Represents a team within the organization.
- *
- * @extends Model<\App\Models\Team>
- */
 class Team extends Model
 {
     use HasFactory, HasBaseModelFeatures;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -47,6 +41,38 @@ class Team extends Model
         'is_active'      => 'boolean',
         'allow_subteams' => 'boolean',
     ];
+
+    /**
+     * Get the display name for the model.
+     * Used by HasBaseModelFeatures trait for comments.
+     */
+    public function getDisplayName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /**
+     * Get the attributes that should be included in search indexing.
+     * Required by the Searchable trait.
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'ulid' => $this->ulid,
+            'name' => $this->name,
+            'description' => $this->description,
+            'is_active' => $this->is_active,
+        ];
+    }
 
     /**
      * Parent team in the hierarchy.

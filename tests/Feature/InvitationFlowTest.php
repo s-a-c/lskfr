@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Feature;
@@ -11,12 +12,13 @@ use App\Notifications\TeamInvitationNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Notifications\AnonymousNotifiable;
+use PHPUnit\Framework\Attributes\Test;
 
 class InvitationFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function team_owner_can_send_invitation_and_notification_is_sent(): void
     {
         Notification::fake();
@@ -24,11 +26,11 @@ class InvitationFlowTest extends TestCase
         $team = Team::factory()->create(['owner_id' => $owner->id]);
 
         $this->actingAs($owner)
-            ->post(route('teams.invitations.send', $team), [
-                'email' => 'invitee@example.com',
-                'allow_subteams' => false,
-            ])
-            ->assertRedirect();
+             ->post(route('teams.invitations.send', $team), [
+                 'email' => 'invitee@example.com',
+                 'allow_subteams' => false,
+             ])
+             ->assertRedirect();
 
         $this->assertDatabaseHas('team_invitations', [
             'team_id' => $team->id,
@@ -44,7 +46,7 @@ class InvitationFlowTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function invited_user_can_accept_invitation(): void
     {
         $owner = User::factory()->create();
@@ -52,17 +54,17 @@ class InvitationFlowTest extends TestCase
         $invitee = User::factory()->create(['email' => 'foo@bar.com']);
 
         $invitation = TeamInvitation::create([
-            'team_id' => $team->id,
-            'email' => $invitee->email,
-            'token' => TeamInvitation::generateToken(),
-            'allow_subteams' => true,
-            'expires_at' => now()->addDay(),
-            'invited_by' => $owner->id,
-        ]);
+                                                 'team_id' => $team->id,
+                                                 'email' => $invitee->email,
+                                                 'token' => TeamInvitation::generateToken(),
+                                                 'allow_subteams' => true,
+                                                 'expires_at' => now()->addDay(),
+                                                 'invited_by' => $owner->id,
+                                             ]);
 
         $this->actingAs($invitee)
-            ->get(route('invitations.accept', ['token' => $invitation->token]))
-            ->assertRedirect(route('home'));
+             ->get(route('invitations.accept', ['token' => $invitation->token]))
+             ->assertRedirect(route('home'));
 
         $this->assertDatabaseHas('team_users', [
             'team_id' => $team->id,
@@ -71,7 +73,7 @@ class InvitationFlowTest extends TestCase
         $this->assertNotNull($invitation->fresh()->accepted_at);
     }
 
-    /** @test */
+    #[Test]
     public function cannot_accept_if_expired(): void
     {
         $owner = User::factory()->create();
@@ -79,17 +81,17 @@ class InvitationFlowTest extends TestCase
         $invitee = User::factory()->create(['email' => 'dead@invite.com']);
 
         $invitation = TeamInvitation::create([
-            'team_id' => $team->id,
-            'email' => $invitee->email,
-            'token' => TeamInvitation::generateToken(),
-            'allow_subteams' => true,
-            'expires_at' => now()->subDay(),
-            'invited_by' => $owner->id,
-        ]);
+                                                 'team_id' => $team->id,
+                                                 'email' => $invitee->email,
+                                                 'token' => TeamInvitation::generateToken(),
+                                                 'allow_subteams' => true,
+                                                 'expires_at' => now()->subDay(),
+                                                 'invited_by' => $owner->id,
+                                             ]);
 
         $this->actingAs($invitee)
-            ->get(route('invitations.accept', ['token' => $invitation->token]))
-            ->assertRedirect(route('home'))
-            ->assertSessionHas('error', 'This invitation has expired.');
+             ->get(route('invitations.accept', ['token' => $invitation->token]))
+             ->assertRedirect(route('home'))
+             ->assertSessionHas('error', 'This invitation has expired.');
     }
 }

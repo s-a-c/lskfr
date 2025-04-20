@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Feature;
@@ -9,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithoutMiddleware;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Feature tests for TeamController endpoints and authorization.
@@ -24,7 +26,7 @@ class TeamControllerTest extends TestCase
         $this->withoutMiddleware(VerifyCsrfToken::class);
     }
 
-    /** @test */
+    #[Test]
     public function non_admin_cannot_create_root_team(): void
     {
         $user = User::factory()->create(['is_admin' => false]);
@@ -36,7 +38,7 @@ class TeamControllerTest extends TestCase
              ->assertStatus(403);
     }
 
-    /** @test */
+    #[Test]
     public function super_admin_can_create_root_team(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
@@ -50,7 +52,7 @@ class TeamControllerTest extends TestCase
         $this->assertDatabaseHas('teams', ['slug' => 'top-team']);
     }
 
-    /** @test */
+    #[Test]
     public function member_can_create_subteam_under_own_team(): void
     {
         $owner = User::factory()->create();
@@ -68,7 +70,7 @@ class TeamControllerTest extends TestCase
         $this->assertDatabaseHas('teams', ['slug' => 'sub-team', 'parent_id' => $team->id]);
     }
 
-    /** @test */
+    #[Test]
     public function non_member_cannot_create_subteam(): void
     {
         $user = User::factory()->create();

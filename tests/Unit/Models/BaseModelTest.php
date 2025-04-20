@@ -6,25 +6,16 @@ namespace Tests\Unit\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Sluggable\SlugOptions;
 use Tests\TestCase;
 
 class BaseModelTest extends TestCase
 {
-    /**
-     * Test model for BaseModel tests.
-     */
     protected $testModel;
 
-    /**
-     * Set up the test environment.
-     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -32,8 +23,7 @@ class BaseModelTest extends TestCase
         // Create a concrete implementation of BaseModel for testing
         $this->testModel = new class extends BaseModel {
             protected $table = 'test_models';
-
-            // Make sure to implement any required abstract methods from BaseModel
+            protected $fillable = ['name', 'email', 'is_active'];
 
             protected function hasColumn(string $column): bool
             {
@@ -52,80 +42,99 @@ class BaseModelTest extends TestCase
             {
                 return SlugOptions::create()
                                   ->generateSlugsFrom('name')
-                                  ->saveSlugsTo('slug')
-                                  ->skipGenerateWhen(fn () => true)
-                                  ->doNotGenerateSlugsOnUpdate();
-            }
-
-            protected static function boot(): void
-            {
-                // Make sure to call parent boot if there are behaviors that need to be preserved
-                parent::boot();
-
-                // Then override or add specific behaviors for testing
-                static::creating(function (self $model): void {
-                    if (empty($model->ulid)) {
-                        $model->ulid = (string) Str::ulid();
-                    }
-                });
+                                  ->saveSlugsTo('slug');
             }
         };
+
+        // Create test table
+        Schema::create('test_models', function ($table) {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->string('email')->nullable();
+            $table->string('slug')->nullable();
+            $table->string('ulid')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
     }
 
-    /**
-     * Test that the ULID is generated when creating a model.
-     */
-    public function testUlidIsGeneratedOnCreation(): void
+    protected function tearDown(): void
     {
-        // Mock the creating event
-        $model = $this->testModel;
-        $model->ulid = null;
+        Schema::dropIfExists('test_models');
+        parent::tearDown();
+    }
 
-        // Call the creating event handler
-        $createHandler = null;
-        $reflectionClass = new \ReflectionClass(get_class($model));
-        $bootMethod = $reflectionClass->getMethod('boot');
-        $bootMethod->setAccessible(true);
-        $bootMethod->invoke(null);
+    #[Test]
+    public function ulidIsGeneratedOnCreation(): void
+    {
+        // Arrange & Act
+        $model = $this->testModel->newInstance([
+                                                   'name' => 'Test Model',
+                                                   'email' => 'test@example.com'
+                                               ]);
+        $model->save();
 
-        // Get the creating event handler
-        $reflectionProperty = $reflectionClass->getProperty('dispatcher');
-        $reflectionProperty->setAccessible(true);
-        $dispatcher = $reflectionProperty->getValue();
-
-        if ($dispatcher) {
-            $listeners = $dispatcher->getListeners('eloquent.creating: ' . get_class($model));
-            if (!empty($listeners)) {
-                // The ULID creation listener is registered after other creating listeners
-                $createHandler = end($listeners);
-            }
-        }
-
-        // If we couldn't get the handler through reflection, simulate it
-        if (!$createHandler) {
-            $model->ulid = (string) Str::ulid();
-        } else {
-            // Invoke the creating listener with event name and payload
-            $createHandler(
-                'eloquent.creating: ' . get_class($model),
-                [ $model ]
-            );
-        }
-
+        // Assert
         $this->assertNotNull($model->ulid);
         $this->assertIsString($model->ulid);
         $this->assertEquals(26, strlen($model->ulid));
     }
 
-    /**
-     * Test the active scope.
-     */
-    public function testActiveScope(): void
+    #[Test]
+    public function activeScope(): void
     {
-        $query = $this->testModel->active();
+        // Arrange
+        $inactive = $this->testModel->newInstance([
+                                                      'name' => 'Inactive Model',
+                                                      'email' => 'inactive@example.com',
+                                                      'is_active' => false
+                                                  ]);
+        $inactive->save();
 
-        $this->assertInstanceOf(Builder::class, $query);
-        // We can't easily test the actual SQL without a database connection
-        // This test just verifies that the scope doesn't throw an exception
+        $active = $this->testModel->newInstance([
+                                                    'name' => 'Active Model',
+                                                    'email' => 'active@example.com',
+                                                    'is_active' => true
+                                                ]);
+        $active->save();
+
+        // Act
+        $result = $this->testModel->active()->get();
+
+        // Assert
+        $this->assertCount(1, $result);
+        $this->assertTrue($result->first()->is_active);
+        $this->assertEquals('Active Model', $result->first()->name);
+    }
+
+    #[Test]
+    public function slugGeneration(): void
+    {
+        // Arrange & Act
+        $model = $this->testModel->newInstance([
+                                                   'name' => 'Test Slug Generation',
+                                                   'email' => 'slug@example.com'
+                                               ]);
+        $model->save();
+
+        // Assert
+        $this->assertEquals('test-slug-generation', $model->slug);
+    }
+
+    #[Test]
+    public function validationRules(): void
+    {
+        // Arrange
+        $model = $this->testModel->newInstance();
+
+        // Act
+        $rules = $model->rules();
+
+        // Assert
+        $this->assertIsArray($rules);
+        $this->assertArrayHasKey('name', $rules);
+        $this->assertArrayHasKey('email', $rules);
+        $this->assertEquals('required|string|max:255', $rules['name']);
+        $this->assertEquals('required|email', $rules['email']);
     }
 }
